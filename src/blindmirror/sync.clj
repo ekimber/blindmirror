@@ -1,8 +1,8 @@
-(ns vaultsync.sync
+(ns blindmirror.sync
   "Three-way synchronisation between a local directory and an encrypted vault.
 
   The client keeps a snapshot of the last server manifest it successfully
-  synchronised (the \"base\") in <dir>/.vaultsync/state.edn.  A sync compares
+  synchronised (the \"base\") in <dir>/.blindmirror/state.edn.  A sync compares
   base, local tree and remote manifest per path:
 
       local changed?   remote changed?   action
@@ -17,9 +17,9 @@
   remote changes materialised so far are recorded in the base snapshot, so
   retries are both safe and convergent."
   (:require [clojure.string :as str]
-            [vaultsync.crypto :as crypto]
-            [vaultsync.remote :as remote]
-            [vaultsync.util :as util])
+            [blindmirror.crypto :as crypto]
+            [blindmirror.remote :as remote]
+            [blindmirror.util :as util])
   (:import (java.io File)
            (java.nio.channels FileChannel FileLock OverlappingFileLockException)
            (java.nio.charset StandardCharsets)
@@ -30,7 +30,7 @@
 
 (set! *warn-on-reflection* true)
 
-(def state-dir-name ".vaultsync")
+(def state-dir-name ".blindmirror")
 (def state-format 1)
 (def manifest-format 1)
 (def conflict-policies #{:keep-both :local :remote})
@@ -92,7 +92,7 @@
 
 (defn scan-local
   "Return {relative-path {:size long :mtime ms :sha256 hex}} for regular files
-  under root.  The reserved top-level .vaultsync directory and symlinks are
+  under root.  The reserved top-level .blindmirror directory and symlinks are
   skipped.  Hashing file contents (not trusting mtimes) makes change detection
   reliable across editors and filesystems."
   [^Path root]
@@ -135,7 +135,7 @@
   (let [r (remote/make-remote server-url)
         env (remote/get-envelope r)]
     (when-not env
-      (throw (util/ex :not-initialized "Vault is not initialised on the server. Run `vaultsync init` first.")))
+      (throw (util/ex :not-initialized "Vault is not initialised on the server. Run `blindmirror init` first.")))
     (let [{:keys [vault-key auth-key]} (crypto/unlock-keys password env)]
       {:remote r :envelope env :vault-key vault-key :auth-key auth-key})))
 
@@ -150,7 +150,7 @@
        {:version version :not-modified true}
 
        (zero? version)
-       (throw (util/ex :not-initialized "Vault has no manifest yet. Re-run `vaultsync init` to finish initialisation."))
+       (throw (util/ex :not-initialized "Vault has no manifest yet. Re-run `blindmirror init` to finish initialisation."))
 
        :else
        (let [manifest (try
@@ -182,7 +182,7 @@
     (if (pos? (long (:version current)))
       (if created?
         (throw (util/ex :already-initialized "Vault was initialised concurrently by another client."))
-        (throw (util/ex :already-initialized "This vault is already initialised. Use `vaultsync sync` instead.")))
+        (throw (util/ex :already-initialized "This vault is already initialised. Use `blindmirror sync` instead.")))
       (let [vault-id (util/uuid-str)
             manifest {:format manifest-format :vault-id vault-id :entries {}}
             ciphertext (crypto/encrypt-manifest (:vault-key conn) 1 manifest)

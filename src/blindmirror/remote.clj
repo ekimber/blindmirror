@@ -1,8 +1,8 @@
-(ns vaultsync.remote
-  "HTTP client for the vaultsync server API."
+(ns blindmirror.remote
+  "HTTP client for the blindmirror server API."
   (:require [clojure.string :as str]
-            [vaultsync.crypto :as crypto]
-            [vaultsync.util :as util])
+            [blindmirror.crypto :as crypto]
+            [blindmirror.util :as util])
   (:import (java.net URI)
            (java.net.http HttpClient HttpClient$Redirect HttpRequest HttpRequest$BodyPublishers HttpResponse$BodyHandlers)
            (java.time Duration)

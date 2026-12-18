@@ -1,5 +1,5 @@
 {
-  description = "vaultsync - encrypted directory synchronisation with a zero-knowledge server";
+  description = "blindmirror - encrypted directory synchronisation with a zero-knowledge server";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -21,17 +21,17 @@
     {
       packages = forAllSystems (pkgs:
         let
-          vaultsync = pkgs.callPackage ./nix/package.nix { };
+          blindmirror = pkgs.callPackage ./nix/package.nix { };
         in
         {
-          inherit vaultsync;
-          default = vaultsync;
+          inherit blindmirror;
+          default = blindmirror;
         });
 
       apps = forAllSystems (pkgs: {
         default = {
           type = "app";
-          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/vaultsync";
+          program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/blindmirror";
         };
       });
 
@@ -45,16 +45,16 @@
       });
 
       checks = forAllSystems (pkgs: {
-        vaultsync = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
+        blindmirror = self.packages.${pkgs.stdenv.hostPlatform.system}.default;
       });
 
       overlays.default = final: prev: {
-        vaultsync = final.callPackage ./nix/package.nix { };
+        blindmirror = final.callPackage ./nix/package.nix { };
       };
 
       nixosModules = {
-        vaultsync = import ./nix/module.nix self;
-        default = self.nixosModules.vaultsync;
+        blindmirror = import ./nix/module.nix self;
+        default = self.nixosModules.blindmirror;
       };
     };
 }

@@ -1,6 +1,6 @@
-# vaultsync
+# blindmirror
 
-`vaultsync` synchronises a directory between one server and any number of
+`blindmirror` synchronises a directory between one server and any number of
 clients. It is written in Clojure (JVM, no third-party libraries) and packaged
 with a Nix flake.
 
@@ -12,8 +12,8 @@ opaque encrypted file blobs. All encryption and decryption happens on clients.
 
 - A random 256-bit **vault key** encrypts every blob and the manifest with
   AES-256-GCM, fresh 96-bit nonces and purpose-bound associated data
-  (`vaultsync:blob:v1:<blob-id>`, `vaultsync:manifest:v1:<version>`,
-  `vaultsync:key-envelope:v1`).
+  (`blindmirror:blob:v1:<blob-id>`, `blindmirror:manifest:v1:<version>`,
+  `blindmirror:key-envelope:v1`).
 - The vault key is wrapped with a key derived from the vault password using
   PBKDF2-HMAC-SHA256 (default 600,000 iterations, 64-byte output split into a
   32-byte wrapping key and a 32-byte API authentication key). The server stores
@@ -46,7 +46,7 @@ Keep backups of the server `dataDir` if you need availability guarantees.
 
 ```sh
 nix build
-./result/bin/vaultsync help
+./result/bin/blindmirror help
 
 # or
 nix run . -- help
@@ -72,21 +72,21 @@ clojure -M:test
 Terminal 1 — start the server:
 
 ```sh
-vaultsync server --data-dir /var/lib/vaultsync --host 127.0.0.1 --port 8787
+blindmirror server --data-dir /var/lib/blindmirror --host 127.0.0.1 --port 8787
 ```
 
 Terminal 2 — create the vault and sync two directories:
 
 ```sh
 # Create the vault. Prefer a password file, env var, or interactive prompt.
-export VAULTSYNC_PASSWORD='a long unique vault passphrase'
-vaultsync init --server http://127.0.0.1:8787
+export BLINDMIRROR_PASSWORD='a long unique vault passphrase'
+blindmirror init --server http://127.0.0.1:8787
 
 mkdir -p ~/sync-a ~/sync-b
 printf 'hello\n' > ~/sync-a/hello.txt
 
-vaultsync sync --server http://127.0.0.1:8787 --dir ~/sync-a
-vaultsync sync --server http://127.0.0.1:8787 --dir ~/sync-b
+blindmirror sync --server http://127.0.0.1:8787 --dir ~/sync-a
+blindmirror sync --server http://127.0.0.1:8787 --dir ~/sync-b
 cat ~/sync-b/hello.txt
 ```
 
@@ -94,21 +94,21 @@ From then on, edits on either side are merged with three-way sync. Watch mode
 syncs every N seconds:
 
 ```sh
-vaultsync sync --server https://vault.example.org --dir ~/sync-a --interval 30
+blindmirror sync --server https://vault.example.org --dir ~/sync-a --interval 30
 ```
 
 Passwords can be supplied, in priority order, with an option
 (`--password`), a secret file (`--password-file`, trailing newline removed),
 an environment variable, or an interactive prompt. Command-line passwords can
 be visible in the process list, so files, environment variables or prompts are
-preferred. Relevant environment variables are `VAULTSYNC_PASSWORD` and
-`VAULTSYNC_NEW_PASSWORD`. Set `VAULTSYNC_DEBUG=1` for verbose errors and to
+preferred. Relevant environment variables are `BLINDMIRROR_PASSWORD` and
+`BLINDMIRROR_NEW_PASSWORD`. Set `BLINDMIRROR_DEBUG=1` for verbose errors and to
 print no-change sync results in watch mode.
 
 ## CLI reference
 
 ```text
-vaultsync server
+blindmirror server
     --data-dir DIR            server storage directory (required)
     [--host HOST]             bind address (default 127.0.0.1)
     [--port PORT]             TCP port (default 8787, 0 = auto)
@@ -116,29 +116,29 @@ vaultsync server
     [--max-manifest-mb N]     manifest upload limit (default 64)
     [--log-level LEVEL]       debug | info (default) | warn | error
 
-vaultsync init
+blindmirror init
     --server URL              server base URL (required)
-    Password: --password PW | --password-file FILE | VAULTSYNC_PASSWORD | prompt
+    Password: --password PW | --password-file FILE | BLINDMIRROR_PASSWORD | prompt
     [--kdf-iterations N]      PBKDF2 iterations (default 600000, 10000..10000000)
 
-vaultsync sync
+blindmirror sync
     --server URL              server base URL (required)
     --dir DIR                 local directory (required)
-    Password: --password PW | --password-file FILE | VAULTSYNC_PASSWORD | prompt
+    Password: --password PW | --password-file FILE | BLINDMIRROR_PASSWORD | prompt
     [--conflict POLICY]       keep-both (default) | local | remote
     [--interval SECONDS]      keep syncing every N seconds
     [--max-attempts N]        retries for concurrent updates (default 20)
 
-vaultsync change-password
+blindmirror change-password
     --server URL              server base URL (required)
     Old password: --old-password PW | --old-password-file FILE | --password |
-                  VAULTSYNC_PASSWORD | prompt
+                  BLINDMIRROR_PASSWORD | prompt
     New password: --new-password PW | --new-password-file FILE |
-                  VAULTSYNC_NEW_PASSWORD | prompt
+                  BLINDMIRROR_NEW_PASSWORD | prompt
     [--kdf-iterations N]      PBKDF2 iterations for the new envelope
 
-vaultsync version
-vaultsync help
+blindmirror version
+blindmirror help
 ```
 
 `init` only works once per vault. If two clients race to initialise, one wins
@@ -153,12 +153,12 @@ only at `debug`. Use `--log-level warn` or `--log-level error` for quieter
 operation, or `--log-level debug` to include every request.
 
 Watch mode prints only sync runs that changed something. Set
-`VAULTSYNC_DEBUG=1` to print no-change runs as well.
+`BLINDMIRROR_DEBUG=1` to print no-change runs as well.
 
 ## Sync behaviour
 
 Each sync stores its base snapshot and device ID in
-`<dir>/.vaultsync/state.edn`. That directory is reserved and never synced;
+`<dir>/.blindmirror/state.edn`. That directory is reserved and never synced;
 other hidden files are synced. Symbolic links are skipped. Paths must be
 portable relative paths without `..`, `.`/`..` segments, backslashes or NUL;
 file names that cannot be represented safely are rejected with an error.
@@ -245,18 +245,18 @@ expect `X-Vault-Auth: base64(auth-key)`.
 
 ## NixOS module
 
-The flake exposes `nixosModules.default` (alias `nixosModules.vaultsync`), an
+The flake exposes `nixosModules.default` (alias `nixosModules.blindmirror`), an
 overlay (`overlays.default`), `packages`, `apps`, `devShells` and `checks`.
 
 ```nix
 {
-  inputs.vaultsync.url = "github:example/vaultsync";
-  outputs = { self, nixpkgs, vaultsync, ... }: {
+  inputs.blindmirror.url = "github:example/blindmirror";
+  outputs = { self, nixpkgs, blindmirror, ... }: {
     nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
         ./configuration.nix
-        vaultsync.nixosModules.default
+        blindmirror.nixosModules.default
       ];
     };
   };
@@ -266,17 +266,17 @@ overlay (`overlays.default`), `packages`, `apps`, `devShells` and `checks`.
 Then enable the service:
 
 ```nix
-services.vaultsync = {
+services.blindmirror = {
   enable = true;
   # binds 127.0.0.1:8787 by default; expose it through a TLS reverse proxy
-  dataDir = "/var/lib/vaultsync";
+  dataDir = "/var/lib/blindmirror";
   host = "127.0.0.1";
   port = 8787;
   maxBlobMb = 512;
   maxManifestMb = 64;
   logLevel = "info";
-  user = "vaultsync";
-  group = "vaultsync";
+  user = "blindmirror";
+  group = "blindmirror";
   openFirewall = false;
 };
 ```
@@ -288,13 +288,13 @@ hardening options, and restarts on failure.
 ## Repository layout
 
 ```text
-src/vaultsync/crypto.clj   key wrapping, PBKDF2, AES-GCM, blob/manifest crypto
-src/vaultsync/util.clj     EDN, atomic files, path validation, CLI helpers
-src/vaultsync/remote.clj   HTTP client
-src/vaultsync/server.clj   HTTP server and encrypted-at-rest storage
-src/vaultsync/sync.clj     three-way merge plan, materialisation, CAS retries
-src/vaultsync/core.clj     CLI entry point
-test/vaultsync/            crypto and end-to-end tests
+src/blindmirror/crypto.clj   key wrapping, PBKDF2, AES-GCM, blob/manifest crypto
+src/blindmirror/util.clj     EDN, atomic files, path validation, CLI helpers
+src/blindmirror/remote.clj   HTTP client
+src/blindmirror/server.clj   HTTP server and encrypted-at-rest storage
+src/blindmirror/sync.clj     three-way merge plan, materialisation, CAS retries
+src/blindmirror/core.clj     CLI entry point
+test/blindmirror/            crypto and end-to-end tests
 nix/package.nix            Nix package derivation
 nix/module.nix             NixOS module
 flake.nix                  flake outputs

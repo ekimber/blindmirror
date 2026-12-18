@@ -1,4 +1,4 @@
-(ns vaultsync.util
+(ns blindmirror.util
   "Small, dependency-free helpers shared by the server, client and CLI."
   (:require [clojure.edn :as edn]
             [clojure.string :as str])
@@ -16,7 +16,7 @@
 
 (set! *warn-on-reflection* true)
 
-(def app-name "vaultsync")
+(def app-name "blindmirror")
 (def app-version "0.1.0")
 
 (defn ex
@@ -57,7 +57,7 @@
   ([^Path target ^bytes data perm]
    (let [parent (.getParent (.toAbsolutePath target))]
      (ensure-dir! parent)
-     (let [tmp (Files/createTempFile parent ".vaultsync-" ".tmp"
+     (let [tmp (Files/createTempFile parent ".blindmirror-" ".tmp"
                                      (if perm (posix-attrs perm) (into-array FileAttribute [])))]
        (try
          (with-open [ch (FileChannel/open tmp (into-array OpenOption [StandardOpenOption/WRITE StandardOpenOption/TRUNCATE_EXISTING]))]
@@ -127,7 +127,7 @@
 
 (defn rel-path?
   "True for a safe, portable manifest path: forward-slash separated, relative,
-  no empty/./.. segments, and not inside the reserved .vaultsync directory."
+  no empty/./.. segments, and not inside the reserved .blindmirror directory."
   [s]
   (boolean
    (and (string? s)
@@ -139,7 +139,7 @@
         (let [segs (split-segments s)]
           (and (seq segs)
                (every? #(and (not= "" %) (not= "." %) (not= ".." %)) segs)
-               (not= ".vaultsync" (first segs)))))))
+               (not= ".blindmirror" (first segs)))))))
 
 (defn manifest-entry-valid?
   "Validate an alive or tombstone manifest entry."

@@ -18,7 +18,7 @@
 }:
 
 stdenv.mkDerivation (finalAttrs: {
-  pname = "vaultsync";
+  pname = "blindmirror";
   version = "0.1.0";
 
   src = lib.cleanSource ../.;
@@ -33,11 +33,11 @@ stdenv.mkDerivation (finalAttrs: {
     mkdir -p build/classes build/stage
     cp="${clojureJar}:${specJar}:${coreSpecsJar}:src"
     ${jdk21}/bin/java -cp "$cp" clojure.main -e \
-      "(binding [*compile-path* \"build/classes\"] (doseq [ns '[vaultsync.util vaultsync.crypto vaultsync.remote vaultsync.server vaultsync.sync vaultsync.core]] (compile ns)))"
+      "(binding [*compile-path* \"build/classes\"] (doseq [ns '[blindmirror.util blindmirror.crypto blindmirror.remote blindmirror.server blindmirror.sync blindmirror.core]] (compile ns)))"
 
     cp -r src/. build/stage/
     cp -r build/classes/. build/stage/
-    ${jdk21}/bin/jar --create --file vaultsync.jar -C build/stage .
+    ${jdk21}/bin/jar --create --file blindmirror.jar -C build/stage .
 
     runHook postBuild
   '';
@@ -49,18 +49,18 @@ stdenv.mkDerivation (finalAttrs: {
     export LANG=C.UTF-8 LC_ALL=C.UTF-8
     ${jdk21}/bin/java \
       -cp "test:src:${clojureJar}:${specJar}:${coreSpecsJar}" \
-      clojure.main -m vaultsync.test-runner
+      clojure.main -m blindmirror.test-runner
     runHook postCheck
   '';
 
   installPhase = ''
     runHook preInstall
 
-    install -Dm644 vaultsync.jar "$out/share/vaultsync/vaultsync.jar"
+    install -Dm644 blindmirror.jar "$out/share/blindmirror/blindmirror.jar"
     mkdir -p "$out/bin"
-    makeWrapper ${jdk21}/bin/java "$out/bin/vaultsync" \
-      --add-flags "-cp ${clojureJar}:${specJar}:${coreSpecsJar}:$out/share/vaultsync/vaultsync.jar" \
-      --add-flags "clojure.main -m vaultsync.core"
+    makeWrapper ${jdk21}/bin/java "$out/bin/blindmirror" \
+      --add-flags "-cp ${clojureJar}:${specJar}:${coreSpecsJar}:$out/share/blindmirror/blindmirror.jar" \
+      --add-flags "clojure.main -m blindmirror.core"
 
     runHook postInstall
   '';
@@ -68,7 +68,7 @@ stdenv.mkDerivation (finalAttrs: {
   meta = {
     description = "Encrypted directory synchronisation with a zero-knowledge server";
     license = lib.licenses.mit;
-    mainProgram = "vaultsync";
+    mainProgram = "blindmirror";
     platforms = lib.platforms.unix;
   };
 })

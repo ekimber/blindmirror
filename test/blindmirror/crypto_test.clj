@@ -1,7 +1,7 @@
-(ns vaultsync.crypto-test
+(ns blindmirror.crypto-test
   (:require [clojure.test :refer [deftest is testing]]
-            [vaultsync.crypto :as crypto]
-            [vaultsync.util :as util])
+            [blindmirror.crypto :as crypto]
+            [blindmirror.util :as util])
   (:import (java.util Arrays)))
 
 (def ^:private iters 10000)
@@ -94,7 +94,7 @@
          (util/sha256-hex-bytes (crypto/utf8 "hello"))))
   (is (= (util/sha256-hex-bytes (crypto/utf8 "hello"))
          (crypto/sha256-hex (crypto/utf8 "hello"))))
-  (doseq [good ["a" "a/b.txt" "dir with space/üñïçødé.md" ".hidden" "a/.vaultsync/nested" "a..b"]]
+  (doseq [good ["a" "a/b.txt" "dir with space/üñïçødé.md" ".hidden" "a/.blindmirror/nested" "a..b"]]
     (is (util/rel-path? good) good))
-  (doseq [bad [nil "" "/abs" "a/" "a//b" "./a" "../a" "a/../b" "a/./b" ".vaultsync" ".vaultsync/state.edn" "a\\b" "a\u0000b"]]
+  (doseq [bad [nil "" "/abs" "a/" "a//b" "./a" "../a" "a/../b" "a/./b" ".blindmirror" ".blindmirror/state.edn" "a\\b" "a\u0000b"]]
     (is (not (util/rel-path? bad)) (pr-str bad))))

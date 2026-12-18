@@ -1,4 +1,4 @@
-(ns vaultsync.server
+(ns blindmirror.server
   "HTTP server and encrypted-at-rest storage.
 
   The server only ever persists:
@@ -9,8 +9,8 @@
   It never sees the vault password, the unwrapped vault key, file names or
   plaintext contents."
   (:require [clojure.string :as str]
-            [vaultsync.crypto :as crypto]
-            [vaultsync.util :as util])
+            [blindmirror.crypto :as crypto]
+            [blindmirror.util :as util])
   (:import (com.sun.net.httpserver HttpExchange HttpHandler HttpServer)
            (java.io InputStream OutputStream)
            (java.net InetSocketAddress)
@@ -165,7 +165,7 @@
       (do (.sendResponseHeaders ex (int status) (long n))
           (with-open [os (.getResponseBody ex)]
             (.write os ^bytes body)))))
-  (.setAttribute ex "vaultsync-status" (int status)))
+  (.setAttribute ex "blindmirror-status" (int status)))
 
 (defn- send-edn! [^HttpExchange ex status data]
   (send-bytes! ex status edn-content-type (crypto/utf8 (pr-str data))))
@@ -177,7 +177,7 @@
     (.sendResponseHeaders ex (int status) (long len))
     (with-open [os (.getResponseBody ex)]
       (Files/copy file os)))
-  (.setAttribute ex "vaultsync-status" (int status)))
+  (.setAttribute ex "blindmirror-status" (int status)))
 
 (defn- etag-value ^String [^long version]
   (str "\"" version "\""))
@@ -226,7 +226,7 @@
     (.set h "ETag" ^String (etag-value version))
     (.set h "X-Vault-Version" (str version)))
   (.sendResponseHeaders ex 304 -1)
-  (.setAttribute ex "vaultsync-status" (int 304)))
+  (.setAttribute ex "blindmirror-status" (int 304)))
 
 (defn- read-manifest-channel-header [^FileChannel ch]
   (let [buf (ByteBuffer/allocate manifest-header-len)]
@@ -252,7 +252,7 @@
           (.set h "ETag" ^String (etag-value 0))
           (.set h "X-Vault-Version" "0"))
         (.sendResponseHeaders ex 200 -1)
-        (.setAttribute ex "vaultsync-status" (int 200)))
+        (.setAttribute ex "blindmirror-status" (int 200)))
       (with-open [ch (FileChannel/open f (into-array OpenOption [StandardOpenOption/READ]))]
         (let [{:keys [version]} (read-manifest-channel-header ch)
               size (.size ch)
@@ -273,7 +273,7 @@
                       (.write ^OutputStream os ^bytes arr (int 0) (int n))
                       (.clear buf))
                     (recur))))))
-          (.setAttribute ex "vaultsync-status" (int 200)))))))
+          (.setAttribute ex "blindmirror-status" (int 200)))))))
 
 (defn- request-auth-key [^HttpExchange ex]
   (let [h (.getFirst (.getRequestHeaders ex) "X-Vault-Auth")]
@@ -522,7 +522,7 @@
         (log! ctx :error (str "internal error: " method " " path " - " t))
         (try (send-edn! ex 500 {:error "internal-error"}) (catch Exception _ nil)))
       (finally
-        (let [status (.getAttribute ex "vaultsync-status")]
+        (let [status (.getAttribute ex "blindmirror-status")]
           (try (.close ex) (catch Exception _))
           (log! ctx (access-log-level method path status)
                 (str method " " path " -> " (or status "?"))))))))
@@ -536,7 +536,7 @@
 ;; ---------------------------------------------------------------------------
 
 (defn start-server
-  "Start a vaultsync server.  Options:
+  "Start a blindmirror server.  Options:
     :data-dir          required directory for persistent server state
     :host              bind address (default 127.0.0.1)
     :port              TCP port, 0 picks a free port (default 8787)
@@ -584,12 +584,12 @@
                   (signal-manifest-change! ctx)
                   (.stop ^HttpServer http-server 0)
                   (.shutdownNow ^ExecutorService executor)
-                  (log! ctx :info "vaultsync server stopped")))]
+                  (log! ctx :info "blindmirror server stopped")))]
     (.createContext http-server "/" (make-handler ctx))
     (.setExecutor http-server executor)
     (.start http-server)
     (let [actual-port (.getPort (.getAddress http-server))]
-      (log! ctx :info (format "vaultsync server listening on http://%s:%d (data: %s)" host actual-port data-path))
+      (log! ctx :info (format "blindmirror server listening on http://%s:%d (data: %s)" host actual-port data-path))
       {:server http-server
        :ctx ctx
        :executor executor

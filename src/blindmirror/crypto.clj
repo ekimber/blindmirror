@@ -1,5 +1,5 @@
-(ns vaultsync.crypto
-  "Cryptographic primitives for vaultsync.
+(ns blindmirror.crypto
+  "Cryptographic primitives for blindmirror.
 
   The vault has one random 256-bit data-encryption key.  That key is wrapped
   with a key derived from the vault password (PBKDF2-HMAC-SHA256) and the
@@ -29,7 +29,7 @@
 (def ^:private key-bytes 32)
 (def ^:private salt-bytes 16)
 (def ^:private magic (.getBytes "VS1" StandardCharsets/US_ASCII))
-(def ^:private key-aad (.getBytes "vaultsync:key-envelope:v1" StandardCharsets/US_ASCII))
+(def ^:private key-aad (.getBytes "blindmirror:key-envelope:v1" StandardCharsets/US_ASCII))
 (def ^:private rng (SecureRandom.))
 
 (defn random-bytes
@@ -149,11 +149,11 @@
 
 (defn blob-aad
   ^bytes [blob-id]
-  (utf8 (str "vaultsync:blob:v1:" blob-id)))
+  (utf8 (str "blindmirror:blob:v1:" blob-id)))
 
 (defn manifest-aad
   ^bytes [version]
-  (utf8 (str "vaultsync:manifest:v1:" version)))
+  (utf8 (str "blindmirror:manifest:v1:" version)))
 
 (defn encrypt-blob
   ^bytes [^bytes vault-key blob-id ^bytes plaintext]

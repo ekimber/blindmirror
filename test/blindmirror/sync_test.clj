@@ -1,11 +1,11 @@
-(ns vaultsync.sync-test
+(ns blindmirror.sync-test
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing use-fixtures]]
-            [vaultsync.core :as core]
-            [vaultsync.remote :as remote]
-            [vaultsync.server :as server]
-            [vaultsync.sync :as sync]
-            [vaultsync.util :as util])
+            [blindmirror.core :as core]
+            [blindmirror.remote :as remote]
+            [blindmirror.server :as server]
+            [blindmirror.sync :as sync]
+            [blindmirror.util :as util])
   (:import (java.io File StringWriter)
            (java.nio.charset StandardCharsets)
            (java.nio.file FileVisitResult Files LinkOption OpenOption Path SimpleFileVisitor)
@@ -32,7 +32,7 @@
 
 (use-fixtures :each
   (fn [test-fn]
-    (let [base (Files/createTempDirectory "vaultsync-test-" (into-array FileAttribute []))
+    (let [base (Files/createTempDirectory "blindmirror-test-" (into-array FileAttribute []))
           server-dir (.resolve base "server")
           logs (atom [])
           srv (server/start-server {:data-dir (str server-dir) :port 0
@@ -93,7 +93,7 @@
 
 (defn- tree
   "Snapshot of a client directory as {relative-path [bytes...]}, excluding the
-  reserved .vaultsync directory.  Vectors compare by value."
+  reserved .blindmirror directory.  Vectors compare by value."
   [^Path dir]
   (let [result (atom {})
         root-str (str dir)]
@@ -102,7 +102,7 @@
        dir
        (proxy [SimpleFileVisitor] []
          (preVisitDirectory [d _attrs]
-           (if (= ".vaultsync" (str (.getFileName ^Path d)))
+           (if (= ".blindmirror" (str (.getFileName ^Path d)))
              FileVisitResult/SKIP_SUBTREE
              FileVisitResult/CONTINUE))
          (visitFile [f _attrs]
@@ -596,7 +596,7 @@
 
 (deftest cli-usage-and-validation-errors
   (is (= 0 (:code (cli "version"))))
-  (is (str/includes? (:out (cli "version")) "vaultsync 0.1.0"))
+  (is (str/includes? (:out (cli "version")) "blindmirror 0.1.0"))
   (is (= 0 (:code (cli "help"))))
   (is (= 1 (:code (cli "no-such-command"))))
   (is (= 1 (:code (cli "sync" "--server" (url) "--dir" "/tmp/x" "--password" pw "--conflict" "bogus"))))

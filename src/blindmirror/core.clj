@@ -1,13 +1,13 @@
-(ns vaultsync.core
-  "Command-line entry point for vaultsync.
+(ns blindmirror.core
+  "Command-line entry point for blindmirror.
 
   Commands: server, init, sync, change-password, version, help."
   (:require [clojure.string :as str]
-            [vaultsync.crypto :as crypto]
-            [vaultsync.remote :as remote]
-            [vaultsync.server :as server]
-            [vaultsync.sync :as sync]
-            [vaultsync.util :as util])
+            [blindmirror.crypto :as crypto]
+            [blindmirror.remote :as remote]
+            [blindmirror.server :as server]
+            [blindmirror.sync :as sync]
+            [blindmirror.util :as util])
   (:import (java.util.concurrent LinkedBlockingQueue TimeUnit))
   (:gen-class))
 
@@ -47,9 +47,9 @@
 
 (defn print-usage [out]
   (binding [*out* out]
-    (println "vaultsync - encrypted file synchronisation")
+    (println "blindmirror - encrypted file synchronisation")
     (println)
-    (println "Usage: vaultsync <command> [options]")
+    (println "Usage: blindmirror <command> [options]")
     (println)
     (println "Commands:")
     (println "  server           Run a vault server")
@@ -63,21 +63,21 @@
     (println)
     (println "  init             Create a new encrypted vault on the server")
     (println "      --server URL              server base URL (required)")
-    (println "      Password: --password PW | --password-file FILE | VAULTSYNC_PASSWORD | prompt")
+    (println "      Password: --password PW | --password-file FILE | BLINDMIRROR_PASSWORD | prompt")
     (println "      [--kdf-iterations N]      PBKDF2 iterations (default 600000)")
     (println)
     (println "  sync             Synchronise one directory with the vault")
     (println "      --server URL              server base URL (required)")
     (println "      --dir DIR                 local directory (required)")
-    (println "      Password: --password PW | --password-file FILE | VAULTSYNC_PASSWORD | prompt")
+    (println "      Password: --password PW | --password-file FILE | BLINDMIRROR_PASSWORD | prompt")
     (println "      [--conflict POLICY]       keep-both (default) | local | remote")
     (println "      [--interval SECONDS]      keep syncing every N seconds")
     (println "      [--max-attempts N]        retries for concurrent updates (default 20)")
     (println)
     (println "  change-password  Re-wrap the vault key under a new password")
     (println "      --server URL              server base URL (required)")
-    (println "      Old password: --old-password PW | --old-password-file FILE | --password | VAULTSYNC_PASSWORD | prompt")
-    (println "      New password: --new-password PW | --new-password-file FILE | VAULTSYNC_NEW_PASSWORD | prompt")
+    (println "      Old password: --old-password PW | --old-password-file FILE | --password | BLINDMIRROR_PASSWORD | prompt")
+    (println "      New password: --new-password PW | --new-password-file FILE | BLINDMIRROR_NEW_PASSWORD | prompt")
     (println "      [--kdf-iterations N]      PBKDF2 iterations for the new envelope")
     (println)
     (println "  version          Print the version")
@@ -122,19 +122,19 @@
         p))))
 
 (defn- sync-password [opts]
-  (resolve-secret opts [[:opt :password] [:file :password-file] [:env "VAULTSYNC_PASSWORD"]]
+  (resolve-secret opts [[:opt :password] [:file :password-file] [:env "BLINDMIRROR_PASSWORD"]]
                   {:prompt "Vault password: " :label "Password"}))
 
 (defn- init-password [opts]
-  (resolve-secret opts [[:opt :password] [:file :password-file] [:env "VAULTSYNC_PASSWORD"]]
+  (resolve-secret opts [[:opt :password] [:file :password-file] [:env "BLINDMIRROR_PASSWORD"]]
                   {:prompt "New vault password: " :confirm? true :label "Password"}))
 
 (defn- old-password [opts]
-  (resolve-secret opts [[:opt :old-password] [:file :old-password-file] [:opt :password] [:env "VAULTSYNC_PASSWORD"]]
+  (resolve-secret opts [[:opt :old-password] [:file :old-password-file] [:opt :password] [:env "BLINDMIRROR_PASSWORD"]]
                   {:prompt "Current vault password: " :label "Old password"}))
 
 (defn- new-password [opts]
-  (resolve-secret opts [[:opt :new-password] [:file :new-password-file] [:env "VAULTSYNC_NEW_PASSWORD"]]
+  (resolve-secret opts [[:opt :new-password] [:file :new-password-file] [:env "BLINDMIRROR_NEW_PASSWORD"]]
                   {:prompt "New vault password: " :confirm? true :label "New password"}))
 
 (defn- parse-iterations [opts default]
@@ -214,7 +214,7 @@
     (println (str "  note: " event))))
 
 (defn- debug-enabled? []
-  (boolean (System/getenv "VAULTSYNC_DEBUG")))
+  (boolean (System/getenv "BLINDMIRROR_DEBUG")))
 
 (defn- sync-changed? [{:keys [stats events]}]
   (boolean (or (seq events) (some pos? (vals stats)))))
@@ -315,7 +315,7 @@
                     (try (Thread/sleep 100) (catch InterruptedException _ nil))
                     (recur)))))))
         thread (-> (Thread/ofVirtual)
-                   (.name "vaultsync-remote-watch")
+                   (.name "blindmirror-remote-watch")
                    (.unstarted runnable))]
     (.start thread)
     (fn []
@@ -402,7 +402,7 @@
   (let [d (ex-data t)
         msg (or (.getMessage t) (str t))]
     (case (:type d)
-      :usage (str msg "\nRun `vaultsync help` for usage.")
+      :usage (str msg "\nRun `blindmirror help` for usage.")
       :invalid-input msg
       :invalid-envelope "The server returned an invalid vault envelope."
       :invalid-password "Wrong vault password (or the password was changed on the server)."
@@ -466,7 +466,7 @@
     (dispatch (vec args))
     (catch Throwable t
       (fail-println (friendly-error t))
-      (when (System/getenv "VAULTSYNC_DEBUG")
+      (when (System/getenv "BLINDMIRROR_DEBUG")
         (.printStackTrace t))
       1)))
 

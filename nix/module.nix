@@ -3,23 +3,23 @@ self:
 { config, lib, pkgs, ... }:
 
 let
-  cfg = config.services.vaultsync;
+  cfg = config.services.blindmirror;
   system = pkgs.stdenv.hostPlatform.system;
 in
 {
-  options.services.vaultsync = {
-    enable = lib.mkEnableOption "the vaultsync encrypted file synchronisation server";
+  options.services.blindmirror = {
+    enable = lib.mkEnableOption "the blindmirror encrypted file synchronisation server";
 
     package = lib.mkOption {
       type = lib.types.package;
       default = self.packages.${system}.default;
-      defaultText = lib.literalExpression "vaultsync.packages.${system}.default";
-      description = "The vaultsync package providing the `vaultsync` command.";
+      defaultText = lib.literalExpression "blindmirror.packages.${system}.default";
+      description = "The blindmirror package providing the `blindmirror` command.";
     };
 
     dataDir = lib.mkOption {
       type = lib.types.str;
-      default = "/var/lib/vaultsync";
+      default = "/var/lib/blindmirror";
       description = ''
         Directory holding the encrypted server state (`envelope.edn`,
         `manifest.vsm` and `blobs/`).  It must be writable by the service user.
@@ -40,7 +40,7 @@ in
     port = lib.mkOption {
       type = lib.types.port;
       default = 8787;
-      description = "TCP port the vaultsync server listens on.";
+      description = "TCP port the blindmirror server listens on.";
     };
 
     maxBlobMb = lib.mkOption {
@@ -67,30 +67,30 @@ in
 
     user = lib.mkOption {
       type = lib.types.str;
-      default = "vaultsync";
+      default = "blindmirror";
       description = "User account the server runs as.";
     };
 
     group = lib.mkOption {
       type = lib.types.str;
-      default = "vaultsync";
+      default = "blindmirror";
       description = "Group the server runs as.";
     };
 
     openFirewall = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Open the vaultsync TCP port in the NixOS firewall.";
+      description = "Open the blindmirror TCP port in the NixOS firewall.";
     };
   };
 
   config = lib.mkIf cfg.enable {
-    users.groups = lib.mkIf (cfg.group == "vaultsync") {
-      vaultsync = { };
+    users.groups = lib.mkIf (cfg.group == "blindmirror") {
+      blindmirror = { };
     };
 
-    users.users = lib.mkIf (cfg.user == "vaultsync") {
-      vaultsync = {
+    users.users = lib.mkIf (cfg.user == "blindmirror") {
+      blindmirror = {
         isSystemUser = true;
         group = cfg.group;
         home = cfg.dataDir;
@@ -101,8 +101,8 @@ in
       "d '${cfg.dataDir}' 0700 ${cfg.user} ${cfg.group} -"
     ];
 
-    systemd.services.vaultsync = {
-      description = "vaultsync encrypted file synchronisation server";
+    systemd.services.blindmirror = {
+      description = "blindmirror encrypted file synchronisation server";
       wantedBy = [ "multi-user.target" ];
       after = [ "network.target" ];
       serviceConfig = {

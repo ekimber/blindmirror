@@ -3,7 +3,7 @@
 /target/
 /classes/
 .cpcache/
-.vaultsync/
+.blindmirror/
 *.class
 *.jar
 .DS_Store

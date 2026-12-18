@@ -1,11 +1,11 @@
-(ns vaultsync.test-runner
+(ns blindmirror.test-runner
   (:require [clojure.test :as test]
-            [vaultsync.crypto-test]
-            [vaultsync.sync-test])
+            [blindmirror.crypto-test]
+            [blindmirror.sync-test])
   (:gen-class))
 
 (defn -main [& _]
-  (let [summary (test/run-tests 'vaultsync.crypto-test 'vaultsync.sync-test)
+  (let [summary (test/run-tests 'blindmirror.crypto-test 'blindmirror.sync-test)
         failures (+ (:fail summary) (:error summary))]
     (shutdown-agents)
     (when (pos? failures)
