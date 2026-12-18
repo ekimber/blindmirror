@@ -1,0 +1,6 @@
+{:paths ["src"]
+ :deps {org.clojure/clojure {:mvn/version "1.12.8"}}
+ :aliases
+ {:run {:main-opts ["-m" "vaultsync.core"]}
+  :test {:extra-paths ["test"]
+         :main-opts ["-m" "vaultsync.test-runner"]}}}

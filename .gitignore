@@ -1,0 +1,9 @@
+/result
+/result-*
+/target/
+/classes/
+.cpcache/
+.vaultsync/
+*.class
+*.jar
+.DS_Store
